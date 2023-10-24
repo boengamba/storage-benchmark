@@ -11,3 +11,20 @@ export function size(value) {
   return bytes;
 }
 
+export function persist(file, expected) {
+  const descriptor = openSync(file, 'wx');
+  try {
+    const start = performance.now();
+    for (let offset = 0; offset < expected.length;) {
+      const count = writeSync(descriptor, expected, offset, Math.min(65536, expected.length - offset));
+      if (!count) throw new Error('Write made no progress');
+      offset += count;
+    }
+    const written = performance.now();
+    fsyncSync(descriptor);
+    return { writeMs: written - start, flushMs: performance.now() - written };
+  } finally {
+    closeSync(descriptor);
+  }
+}
+
