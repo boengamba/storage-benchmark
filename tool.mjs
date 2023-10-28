@@ -28,3 +28,19 @@ export function persist(file, expected) {
   }
 }
 
+export function sample(bytes) {
+  const directory = mkdtempSync(join(tmpdir(), 'disk-run-'));
+  const file = join(directory, 'payload');
+  try {
+    const fixture = Buffer.alloc(size(bytes), 0x7a);
+    const timings = persist(file, fixture);
+    const readStart = performance.now();
+    const actual = readFileSync(file);
+    if (!actual.equals(fixture)) throw new Error('Read-back mismatch');
+    return { bytes: actual.length, ...timings, verifyMs: performance.now() - readStart };
+  } finally {
+    rmSync(file, { force: true });
+    rmSync(directory, { recursive: true });
+  }
+}
+
